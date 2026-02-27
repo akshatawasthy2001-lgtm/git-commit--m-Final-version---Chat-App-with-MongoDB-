@@ -4,7 +4,7 @@ const messageSchema = new mongoose.Schema(
   {
     user: {
       type: String,
-      required: false // Not required because system messages don’t have a user
+      required: false
     },
     msg: {
       type: String,
@@ -24,7 +24,7 @@ const messageSchema = new mongoose.Schema(
     }
   },
   {
-    timestamps: true // Automatically adds createdAt & updatedAt
+    timestamps: true
   }
 );
 
