@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chat App</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .chat-container {
+      width: 420px;
+      height: 650px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      background: #4e73df;
+      color: white;
+      padding: 15px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    #messages {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      background: #f8f9fc;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .message {
+      margin: 6px 0;
+      padding: 8px 12px;
+      border-radius: 18px;
+      max-width: 75%;
+      font-size: 14px;
+      word-wrap: break-word;
+    }
+
+    .mine {
+      background: #4e73df;
+      color: white;
+      align-self: flex-end;
+    }
+
+    .other {
+      background: #e2e6ea;
+      align-self: flex-start;
+    }
+
+    .system {
+      background: transparent;
+      color: gray;
+      font-size: 12px;
+      align-self: center;
+    }
+
+    .meta {
+      font-size: 10px;
+      opacity: 0.7;
+      margin-bottom: 3px;
+    }
+
+    .chat-input {
+      display: flex;
+      border-top: 1px solid #ddd;
+    }
+
+    .chat-input input {
+      flex: 1;
+      border: none;
+      padding: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .chat-input button {
+      border: none;
+      background: #4e73df;
+      color: white;
+      padding: 0 20px;
+      cursor: pointer;
+    }
+
+    .chat-input button:hover {
+      background: #2e59d9;
+    }
+  </style>
+</head>
+<body>
+
+<div class="chat-container">
+  <div class="chat-header" id="roomTitle">
+    Chat Room
+  </div>
+
+  <div id="messages"></div>
+
+  <div class="chat-input">
+    <input id="msg" placeholder="Type a message..." />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+  const socket = io('http://localhost:8000');
+
+  const username = prompt("Enter your username") || "Anonymous";
+  const room = prompt("Enter room name") || "general";
+
+  document.getElementById("roomTitle").innerText =
+    "Room: " + room;
+
+  socket.emit('join room', { username, room });
+
+  const messagesDiv = document.getElementById('messages');
+  const input = document.getElementById('msg');
+
+  socket.on('chat history', (history) => {
+    messagesDiv.innerHTML = '';
+    history.forEach(msg => displayMessage(msg));
+  });
+
+  socket.on('chat message', (data) => {
+    displayMessage(data);
+  });
+
+  function displayMessage(data) {
+    const div = document.createElement('div');
+
+    if (data.system) {
+      div.className = 'message system';
+      div.innerText = `${data.msg} (${data.time})`;
+    } else {
+      div.className =
+        'message ' + (data.user === username ? 'mine' : 'other');
+
+      div.innerHTML =
+        `<div class="meta">${data.user} • ${data.time}</div>
+         ${data.msg}`;
+    }
+
+    messagesDiv.appendChild(div);
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+
+  function sendMessage() {
+    const msg = input.value.trim();
+    if (!msg) return;
+
+    const now = new Date();
+    const time =
+      now.getHours().toString().padStart(2,'0') + ':' +
+      now.getMinutes().toString().padStart(2,'0');
+
+    socket.emit('chat message', { msg, time });
+    input.value = '';
+  }
+
+  input.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendMessage();
+  });
+</script>
+
+</body>
+</html>
